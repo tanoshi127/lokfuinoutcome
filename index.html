@@ -251,13 +251,13 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/80">
-                            <th class="py-3.5 px-4 font-semibold">記賬日期</th>
-                            <th class="py-3.5 px-4 font-semibold">項目名稱</th>
-                            <th class="py-3.5 px-4 font-semibold">類別</th>
-                            <th class="py-3.5 px-4 font-semibold">記帳人</th>
-                            <th class="py-3.5 px-4 font-semibold text-right">金額 (HKD)</th>
-                            <th class="py-3.5 px-4 font-semibold text-center">狀態</th>
-                            <th class="py-3.5 px-4 font-semibold text-right no-print">操作</th>
+                            <th class="py-3.5 px-4 font-semibold whitespace-nowrap">記賬日期</th>
+                            <th class="py-3.5 px-4 font-semibold min-w-[150px] whitespace-nowrap">項目名稱</th>
+                            <th class="py-3.5 px-4 font-semibold whitespace-nowrap">類別</th>
+                            <th class="py-3.5 px-4 font-semibold whitespace-nowrap">記帳人</th>
+                            <th class="py-3.5 px-4 font-semibold text-right whitespace-nowrap">金額 (HKD)</th>
+                            <th class="py-3.5 px-4 font-semibold text-center whitespace-nowrap">狀態</th>
+                            <th class="py-3.5 px-4 font-semibold text-right whitespace-nowrap no-print">操作</th>
                         </tr>
                     </thead>
                     <tbody id="transactionTableBody" class="divide-y divide-slate-100 text-sm">
@@ -636,7 +636,7 @@
                 tr.className = 'hover:bg-slate-50/90 transition group';
                 tr.innerHTML = `
                     <td class="py-3.5 px-4 text-xs font-medium text-slate-500 whitespace-nowrap">${displayDate}</td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-800 min-w-[150px] whitespace-nowrap sm:whitespace-normal">${escapeHtml(item.name)}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">${catBadge}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">
