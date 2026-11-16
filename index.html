@@ -16,6 +16,7 @@
         @media print {
             .no-print { display: none !important; }
             body { background-color: #ffffff; }
+            .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0.75rem !important; }
         }
     </style>
 </head>
@@ -91,12 +92,12 @@
         </div>
 
         <!-- KPI 財務儀表板 -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section class="kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">本月總收入</p>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">本月真實總收入</p>
                     <h2 id="kpiIncome" class="text-2xl font-bold text-emerald-600 mt-1">$0</h2>
-                    <p class="text-xs text-slate-500 mt-1">薪金及額外進帳</p>
+                    <p class="text-xs text-slate-500 mt-1">不含銀行本金出入</p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
                     <i class="fa-solid fa-wallet"></i>
@@ -105,9 +106,9 @@
 
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">本月總支出</p>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">本月真實總支出</p>
                     <h2 id="kpiExpense" class="text-2xl font-bold text-rose-600 mt-1">$0</h2>
-                    <p class="text-xs text-slate-500 mt-1">固定、銀行操作及日常</p>
+                    <p class="text-xs text-slate-500 mt-1">固定、日常及彈性支出</p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
                     <i class="fa-solid fa-file-invoice-dollar"></i>
@@ -129,7 +130,7 @@
                 <div>
                     <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">銀行出入操作</p>
                     <h2 id="kpiBankOps" class="text-2xl font-bold text-amber-600 mt-1">$0</h2>
-                    <p id="kpiBankRatio" class="text-xs text-slate-500 mt-1">佔總支出 0%</p>
+                    <p id="kpiBankRatio" class="text-xs text-slate-500 mt-1">入 $0 / 出 $0</p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
                     <i class="fa-solid fa-building-columns"></i>
@@ -177,7 +178,7 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">記帳成員</label>
                             <select id="txMember" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none bg-slate-50">
-                                <option value="爸爸">爸爸</option>
+                                <option value="代理人">代理人</option>
                                 <option value="媽媽">媽媽</option>
                                 <option value="家庭共用">家庭共用</option>
                                 <option value="其他成員">其他成員</option>
@@ -343,15 +344,15 @@
         // 樂富家庭預設開支範本
         const defaultTemplateItems = [
             { name: '每月家庭總收入 (薪金)', type: 'income', category: 'income', amount: 65000, member: '家庭共用', paid: true },
-            { name: '樂富居屋按揭供款', type: 'expense', category: 'fixed', amount: 14500, member: '爸爸', paid: true },
-            { name: '樂富管理費及差餉地租', type: 'expense', category: 'fixed', amount: 1850, member: '爸爸', paid: true },
-            { name: '樂富停車場月租', type: 'expense', category: 'fixed', amount: 3200, member: '爸爸', paid: true },
+            { name: '樂富居屋按揭供款', type: 'expense', category: 'fixed', amount: 14500, member: '代理人', paid: true },
+            { name: '樂富管理費及差餉地租', type: 'expense', category: 'fixed', amount: 1850, member: '代理人', paid: true },
+            { name: '樂富停車場月租', type: 'expense', category: 'fixed', amount: 3200, member: '代理人', paid: true },
             { name: '水電煤及寬頻電話費', type: 'expense', category: 'fixed', amount: 1600, member: '媽媽', paid: false },
             { name: '家庭保險及強積金供款', type: 'expense', category: 'fixed', amount: 2800, member: '家庭共用', paid: true },
             { name: '日常買餸及家庭生活費', type: 'expense', category: 'fixed', amount: 8500, member: '媽媽', paid: true },
-            { name: '滙豐銀行戶口出入轉帳', type: 'expense', category: 'bank', amount: 4200, member: '爸爸', paid: false },
+            { name: '滙豐銀行戶口出入轉帳', type: 'expense', category: 'bank', amount: 4200, member: '代理人', paid: false },
             { name: '東亞 / Citibank 銀行自動轉帳', type: 'expense', category: 'bank', amount: 3100, member: '媽媽', paid: false },
-            { name: 'AE / 安信 / 大新銀行戶口操作', type: 'expense', category: 'bank', amount: 2500, member: '爸爸', paid: false },
+            { name: 'AE / 安信 / 大新銀行戶口操作', type: 'expense', category: 'bank', amount: 2500, member: '代理人', paid: false },
             { name: '週末家庭聚餐及彈性開支', type: 'expense', category: 'extra', amount: 2200, member: '家庭共用', paid: true }
         ];
 
@@ -540,16 +541,20 @@
 
         // 切換月份
         window.onMonthChange = function(newMonth) {
+            if (!newMonth) return;
             currentMonth = newMonth;
-            document.getElementById('txDate').value = `${newMonth}-01`;
-            if (db && isCloudReady && auth && auth.currentUser) {
+            const dateInput = document.getElementById('txDate');
+            if (dateInput) {
+                dateInput.value = `${currentMonth}-01`;
+            }
+            if (db && isCloudReady) {
                 setupFirestoreListener();
             } else {
                 loadLocalStorageFallback();
             }
         };
 
-        // 渲染整體畫面與統計
+        // 渲染整體畫面與統計（銀行出入操作獨立計算，不干擾真實日常收支）
         function renderApp() {
             const emptyBanner = document.getElementById('emptyMonthBanner');
             if (transactions.length === 0) {
@@ -561,37 +566,52 @@
             let totalIncome = 0;
             let totalExpense = 0;
             let fixedTotal = 0;
-            let bankTotal = 0;
+            let bankInTotal = 0;
+            let bankOutTotal = 0;
             let extraTotal = 0;
 
             transactions.forEach(item => {
                 const amt = Number(item.amount) || 0;
-                if (item.type === 'income') {
+                const isBankOp = item.category === 'bank';
+
+                if (isBankOp) {
+                    if (item.type === 'income') {
+                        bankInTotal += amt;
+                    } else {
+                        bankOutTotal += amt;
+                    }
+                } else if (item.type === 'income') {
                     totalIncome += amt;
                 } else {
                     totalExpense += amt;
-                    if (item.category === 'fixed') fixedTotal += amt;
-                    else if (item.category === 'bank') bankTotal += amt;
-                    else extraTotal += amt;
+                    if (item.category === 'fixed') {
+                        fixedTotal += amt;
+                    } else {
+                        extraTotal += amt;
+                    }
                 }
             });
 
             const balance = totalIncome - totalExpense;
             const savingsRate = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : 0;
-            const bankRatio = totalExpense > 0 ? Math.round((bankTotal / totalExpense) * 100) : 0;
+            const bankNet = bankInTotal - bankOutTotal;
 
-            document.getElementById('kpiIncome').textContent = `$${totalIncome.toLocaleString()}`;
-            document.getElementById('kpiExpense').textContent = `$${totalExpense.toLocaleString()}`;
+            document.getElementById('kpiIncome').textContent = `$${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+            document.getElementById('kpiExpense').textContent = `$${totalExpense.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
             
             const balEl = document.getElementById('kpiBalance');
-            balEl.textContent = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString()}`;
+            balEl.textContent = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
             balEl.className = `text-2xl font-bold mt-1 ${balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
 
             document.getElementById('kpiSavingsRate').textContent = `儲蓄率: ${savingsRate}%`;
-            document.getElementById('kpiBankOps').textContent = `$${bankTotal.toLocaleString()}`;
-            document.getElementById('kpiBankRatio').textContent = `佔總支出 ${bankRatio}%`;
+            
+            const bankEl = document.getElementById('kpiBankOps');
+            const bankSign = bankNet > 0 ? '+' : (bankNet < 0 ? '-' : '');
+            bankEl.textContent = `${bankSign}$${Math.abs(bankNet).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+            bankEl.className = `text-2xl font-bold mt-1 ${bankNet >= 0 ? 'text-amber-600' : 'text-slate-700'}`;
+            document.getElementById('kpiBankRatio').textContent = `轉入 $${bankInTotal.toLocaleString()} / 轉出 $${bankOutTotal.toLocaleString()}`;
 
-            updateCharts(totalIncome, totalExpense, fixedTotal, bankTotal, extraTotal);
+            updateCharts(totalIncome, totalExpense, fixedTotal, bankOutTotal, extraTotal);
             renderTable();
         }
 
@@ -603,6 +623,7 @@
             const filtered = transactions.filter(item => {
                 if (currentFilter === 'all') return true;
                 if (currentFilter === 'income') return item.type === 'income';
+                if (currentFilter === 'bank') return item.category === 'bank';
                 return item.type === 'expense' && item.category === currentFilter;
             });
 
@@ -629,8 +650,11 @@
 
             filtered.forEach(item => {
                 const isIncome = item.type === 'income';
-                const catBadge = isIncome ? categoryBadges.income : (categoryBadges[item.category] || categoryBadges.extra);
+                const catBadge = item.category === 'bank'
+                    ? categoryBadges.bank
+                    : (isIncome ? categoryBadges.income : (categoryBadges[item.category] || categoryBadges.extra));
                 const displayDate = item.date || `${currentMonth}-01`;
+                const displayMember = (item.member === '爸爸' || !item.member) ? (item.member === '爸爸' ? '代理人' : '家庭共用') : item.member;
 
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/90 transition group';
@@ -640,7 +664,7 @@
                     <td class="py-3.5 px-4 whitespace-nowrap">${catBadge}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">
-                            <i class="fa-solid fa-user text-[10px] mr-1 text-slate-400"></i>${escapeHtml(item.member || '家庭共用')}
+                            <i class="fa-solid fa-user text-[10px] mr-1 text-slate-400"></i>${escapeHtml(displayMember)}
                         </span>
                     </td>
                     <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-slate-800'}">
@@ -670,7 +694,7 @@
             const editId = document.getElementById('editId').value;
             const type = document.getElementById('txType').value;
             const date = document.getElementById('txDate').value || defaultDateStr;
-            const category = type === 'income' ? 'income' : document.getElementById('txCategory').value;
+            const category = document.getElementById('txCategory').value;
             const member = document.getElementById('txMember').value;
             const name = document.getElementById('txName').value.trim();
             const amount = parseFloat(document.getElementById('txAmount').value);
@@ -710,10 +734,8 @@
             document.getElementById('txType').value = item.type;
             updateCategoryOptions();
             document.getElementById('txDate').value = item.date || defaultDateStr;
-            if (item.type === 'expense') {
-                document.getElementById('txCategory').value = item.category;
-            }
-            document.getElementById('txMember').value = item.member || '家庭共用';
+            document.getElementById('txCategory').value = item.category || (item.type === 'income' ? 'income' : 'fixed');
+            document.getElementById('txMember').value = (item.member === '爸爸' ? '代理人' : (item.member || '家庭共用'));
             document.getElementById('txName').value = item.name;
             document.getElementById('txAmount').value = item.amount;
             document.getElementById('txPaid').checked = !!item.paid;
@@ -735,12 +757,15 @@
             document.getElementById('cancelEditBtn').classList.add('hidden');
         };
 
-        // 根據收支類型切換分類選單
+        // 根據收支類型切換分類選單（收入新增「銀行出入操作」）
         window.updateCategoryOptions = function() {
             const type = document.getElementById('txType').value;
             const catSelect = document.getElementById('txCategory');
             if (type === 'income') {
-                catSelect.innerHTML = '<option value="income">家庭薪金 / 額外收入</option>';
+                catSelect.innerHTML = `
+                    <option value="income">家庭薪金 / 額外收入</option>
+                    <option value="bank">銀行出入操作</option>
+                `;
             } else {
                 catSelect.innerHTML = `
                     <option value="fixed">固定居住與生活</option>
@@ -904,12 +929,13 @@
             const catNames = { income: '收入進帳', fixed: '固定居住生活', bank: '銀行出入操作', extra: '額外彈性支出' };
 
             transactions.forEach(item => {
+                const displayMember = item.member === '爸爸' ? '代理人' : (item.member || '家庭共用');
                 const row = [
                     item.date || `${currentMonth}-01`,
                     item.type === 'income' ? '收入' : '支出',
                     catNames[item.category] || item.category,
                     `"${(item.name || '').replace(/"/g, '""')}"`,
-                    item.member || '家庭共用',
+                    displayMember,
                     item.amount,
                     item.paid ? '已入帳' : '待處理'
                 ];
