@@ -22,6 +22,31 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
+    <!-- 安全登入鎖定畫面 (未驗證前隱藏主畫面內容) -->
+    <div id="loginOverlay" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl border border-slate-200 text-center space-y-5">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl mx-auto shadow-lg shadow-emerald-500/30">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-900">樂富家庭帳本安全驗證</h2>
+                <p class="text-xs text-slate-500 mt-1">請輸入家庭通行密碼以查看或編輯帳目<br><span class="text-slate-400">(預設密碼：8888，登入後可於設定中修改)</span></p>
+            </div>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <input type="password" id="loginPinInput" placeholder="請輸入通行密碼" required autocomplete="current-password"
+                        class="w-full text-center tracking-widest text-lg font-bold rounded-xl border border-slate-300 px-4 py-3 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-slate-50">
+                    <p id="loginErrorMsg" class="text-xs text-rose-600 font-semibold mt-2 hidden">
+                        <i class="fa-solid fa-circle-xmark mr-1"></i> 密碼錯誤，請重新輸入！
+                    </p>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center">
+                    <i class="fa-solid fa-unlock-keyhole mr-2"></i> 解鎖進入系統
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- 頂部導航列 -->
     <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -58,6 +83,10 @@
 
                 <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition hidden sm:flex items-center">
                     <i class="fa-solid fa-print mr-1.5 text-sky-400"></i> 列印
+                </button>
+
+                <button onclick="lockApp()" title="登出並鎖定帳本" class="bg-rose-600/90 hover:bg-rose-500 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center shadow-sm">
+                    <i class="fa-solid fa-lock mr-1.5"></i> 鎖定
                 </button>
             </div>
         </div>
@@ -294,6 +323,12 @@
                 </div>
 
                 <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">家庭通行密碼 (防止外人修改帳目)</label>
+                    <p class="text-xs text-slate-500 mb-2">修改後將同步至雲端，所有家庭成員需使用新密碼登入：</p>
+                    <input type="text" id="settingsPinCode" placeholder="預設為 8888" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold tracking-wider focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div class="pt-2 border-t border-slate-100">
                     <label class="block text-xs font-bold text-slate-700 mb-1">Firebase 雲端設定 (已內建您的專案金鑰)</label>
                     <p class="text-xs text-slate-500 mb-2">系統已預載 <code class="bg-slate-100 px-1 rounded">kenny-eba2d</code> 雲端設定，如需更換專案可在此覆蓋：</p>
                     <textarea id="firebaseConfigInput" rows="4" placeholder='{"apiKey": "...", "projectId": "..."}' class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
@@ -363,19 +398,57 @@
 
         let currentMonth = defaultMonthStr;
         let currentRoomId = localStorage.getItem('lokfu_room_id') || 'LOKFU_FAMILY';
+        let familyPin = localStorage.getItem('lokfu_family_pin') || '8888';
+        let isAuthenticated = sessionStorage.getItem('lokfu_unlocked') === 'true';
         let currentFilter = 'all';
         let transactions = [];
         let db = null;
         let auth = null;
         let isCloudReady = false;
         let unsubscribe = null;
+        let unsubscribeMeta = null;
         let doughnutChart = null;
         let barChart = null;
         let pendingDeleteId = null;
 
+        // 驗證登入狀態控制
+        function updateAuthLockUI() {
+            const overlay = document.getElementById('loginOverlay');
+            if (isAuthenticated) {
+                overlay.classList.add('hidden');
+            } else {
+                overlay.classList.remove('hidden');
+                setTimeout(() => document.getElementById('loginPinInput')?.focus(), 100);
+            }
+        }
+
+        window.lockApp = function() {
+            isAuthenticated = false;
+            sessionStorage.removeItem('lokfu_unlocked');
+            document.getElementById('loginPinInput').value = '';
+            document.getElementById('loginErrorMsg').classList.add('hidden');
+            updateAuthLockUI();
+        };
+
         // 初始化頁面與事件
         window.addEventListener('DOMContentLoaded', () => {
             try {
+                updateAuthLockUI();
+
+                document.getElementById('loginForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const enteredPin = document.getElementById('loginPinInput').value.trim();
+                    if (enteredPin === familyPin) {
+                        isAuthenticated = true;
+                        sessionStorage.setItem('lokfu_unlocked', 'true');
+                        document.getElementById('loginErrorMsg').classList.add('hidden');
+                        updateAuthLockUI();
+                    } else {
+                        document.getElementById('loginErrorMsg').classList.remove('hidden');
+                        document.getElementById('loginPinInput').select();
+                    }
+                });
+
                 document.getElementById('monthSelector').value = currentMonth;
                 document.getElementById('txDate').value = defaultDateStr;
                 document.getElementById('activeRoomLabel').textContent = `房號: ${currentRoomId}`;
@@ -398,7 +471,19 @@
             const badge = document.getElementById('cloudStatusBadge');
             const errBanner = document.getElementById('cloudErrorBanner');
             const errMsg = document.getElementById('cloudErrorMsg');
+            
+            // 先解除現有監聽器，避免 deleteApp 時觸發 "Firestore shutting down" 錯誤
+            if (unsubscribe) {
+                unsubscribe();
+                unsubscribe = null;
+            }
+            if (unsubscribeMeta) {
+                unsubscribeMeta();
+                unsubscribeMeta = null;
+            }
             isCloudReady = false;
+            db = null;
+            auth = null;
 
             badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
             badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5 animate-pulse"></span> 連線雲端中...';
@@ -414,7 +499,11 @@
 
                 const existingApps = getApps();
                 for (const app of existingApps) {
-                    await deleteApp(app);
+                    try {
+                        await deleteApp(app);
+                    } catch (delErr) {
+                        console.warn("清理舊 Firebase 實例:", delErr);
+                    }
                 }
 
                 const app = initializeApp(config);
@@ -429,27 +518,45 @@
             } catch (err) {
                 console.error("Firebase 連線或登入失敗:", err);
                 isCloudReady = false;
-                badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1.5"></span> 雲端未連線 (本機模式)';
-                
+                badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span> 本機離線模式';
                 errBanner.classList.remove('hidden');
-                if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/admin-restricted-operation') {
-                    errMsg.textContent = '錯誤原因：您尚未在 Firebase 後台開啟「匿名登入」！請前往 Firebase Console -> Authentication -> Sign-in method -> 啟用「匿名 (Anonymous)」。';
-                } else {
-                    errMsg.textContent = `連線訊息 (${err.code || 'Error'}): ${err.message}。目前資料將安全儲存在本機。`;
-                }
+                errMsg.textContent = `雲端連線失敗 (${err.code || err.message})，目前資料將暫存於本機瀏覽器。`;
                 loadLocalStorageFallback();
             }
         }
 
-        // 建立 Firestore 即時監聽器
+        // 建立 Firestore 即時監聽器（同時同步家庭密碼設定與當月帳目）
         function setupFirestoreListener() {
             if (!db || !isCloudReady) return;
-            if (unsubscribe) unsubscribe();
+            if (unsubscribe) {
+                unsubscribe();
+                unsubscribe = null;
+            }
+            if (unsubscribeMeta) {
+                unsubscribeMeta();
+                unsubscribeMeta = null;
+            }
 
             const badge = document.getElementById('cloudStatusBadge');
             const errBanner = document.getElementById('cloudErrorBanner');
             const errMsg = document.getElementById('cloudErrorMsg');
+
+            // 監聽家庭房間設定（包含自訂通行密碼）
+            const metaRef = doc(db, 'families', currentRoomId);
+            unsubscribeMeta = onSnapshot(metaRef, (metaSnap) => {
+                if (metaSnap.exists() && metaSnap.data().pin) {
+                    const cloudPin = String(metaSnap.data().pin);
+                    if (cloudPin !== familyPin) {
+                        familyPin = cloudPin;
+                        localStorage.setItem('lokfu_family_pin', familyPin);
+                    }
+                }
+            }, (err) => {
+                if (!err.message?.includes('shutting down')) {
+                    console.warn("Meta sync warning:", err);
+                }
+            });
 
             const docRef = doc(db, 'families', currentRoomId, 'months', currentMonth);
 
@@ -476,6 +583,10 @@
                 }
                 renderApp();
             }, (error) => {
+                // 若是因為切換設定導致的正常關閉，則忽略錯誤提示
+                if (error.message && error.message.includes('shutting down')) {
+                    return;
+                }
                 console.error("Firestore 讀取權限錯誤:", error);
                 isCloudReady = false;
                 badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
@@ -487,8 +598,12 @@
             });
         }
 
-        // 儲存至雲端與本機
+        // 儲存至雲端與本機（寫入前再次確認已通過密碼驗證）
         async function saveToCloudOrLocal() {
+            if (!isAuthenticated) {
+                updateAuthLockUI();
+                return;
+            }
             const badge = document.getElementById('cloudStatusBadge');
             try {
                 localStorage.setItem(`lokfu_tx_${currentRoomId}_${currentMonth}`, JSON.stringify(transactions));
@@ -882,7 +997,12 @@
 
         // 設定彈窗控制
         window.openSettingsModal = function() {
+            if (!isAuthenticated) {
+                updateAuthLockUI();
+                return;
+            }
             document.getElementById('settingsRoomId').value = currentRoomId;
+            document.getElementById('settingsPinCode').value = familyPin;
             document.getElementById('copyFeedback').classList.add('hidden');
             document.getElementById('settingsModal').classList.remove('hidden');
             document.getElementById('settingsModal').classList.add('flex');
@@ -900,14 +1020,28 @@
             document.getElementById('copyFeedback').classList.remove('hidden');
         };
 
-        window.saveSettings = function() {
+        window.saveSettings = async function() {
+            if (!isAuthenticated) return;
             const newRoom = document.getElementById('settingsRoomId').value.trim().toUpperCase();
+            const newPin = document.getElementById('settingsPinCode').value.trim();
             const newConfig = document.getElementById('firebaseConfigInput').value.trim();
 
             if (newRoom) {
                 currentRoomId = newRoom;
                 localStorage.setItem('lokfu_room_id', currentRoomId);
                 document.getElementById('activeRoomLabel').textContent = `房號: ${currentRoomId}`;
+            }
+
+            if (newPin) {
+                familyPin = newPin;
+                localStorage.setItem('lokfu_family_pin', familyPin);
+                if (db && isCloudReady && auth && auth.currentUser) {
+                    try {
+                        await setDoc(doc(db, 'families', currentRoomId), { pin: familyPin, updatedAt: new Date().toISOString() }, { merge: true });
+                    } catch (e) {
+                        console.error("更新雲端密碼失敗:", e);
+                    }
+                }
             }
 
             if (newConfig) {
